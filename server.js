@@ -6,10 +6,10 @@ const morgan = require('morgan')
 const cors = require('cors')
 const connectToDB = require('./config/db.js')
 
-
 // Routes Import
 const authRoutes = require('./routes/auth.routes')
-
+const itemRoutes = require("./routes/item.routes")
+const claimRoutes = require("./routes/claim.routes")
 
 // Middleware
 app.use(
@@ -20,14 +20,10 @@ app.use(
 app.use(express.json())
 app.use(morgan('dev'))
 
-
-
 // Routes
 app.use('/auth',authRoutes)
-
-
-
-
+app.use("/items", itemRoutes)
+app.use("/claims", claimRoutes)
 
 // connect to database and listen on Port 3000
 async function startServer() {
