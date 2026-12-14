@@ -4,15 +4,20 @@
 
 This repository contains the Node.js, Express, and MongoDB backend for **FindIt**, a Lost and Found platform that helps people reconnect with their lost belongings and return found items to their rightful owners.
 
-Users can create accounts, report lost or found items, browse available reports, and submit claims for found items they believe belong to them.
+Users can create accounts, report lost or found items, browse reported items, and submit claims for found items they believe belong to them.
 
-The person who reported a found item can review incoming claims and accept or reject them. Once a claim is accepted, the item is marked as returned.
+The person who reported a found item can review incoming claims and accept or reject them. Once a claim is accepted, the item is automatically marked as returned, and any other pending claims for the same item are rejected.
+
+The main goal of FindIt is to make it easier for people to report, find, and return lost belongings.
 
 ## Related Links
 
-- **Backend API:** [Deployed Backend URL]
-- **Frontend Application:** [Deployed Frontend URL]
+The application has not been deployed yet.
+
+- **Backend API:** Not deployed yet
+- **Frontend Application:** Not deployed yet
 - **Frontend Repository:** [FindIt Frontend Repository](https://github.com/KawthaarAman/FindIt-Frontend-.git)
+- **Backend Repository:** [FindIt Backend Repository](https://github.com/KawthaarAman/FindIt-Backend-.git)
 
 ## Technologies Used
 
@@ -24,7 +29,7 @@ The person who reported a found item can review incoming claims and accept or re
 - bcrypt
 - dotenv
 - Morgan
-- Axios
+- CORS
 
 ## Features
 
@@ -34,14 +39,16 @@ The person who reported a found item can review incoming claims and accept or re
 - Lost and found item reports
 - Create, read, update, and delete item reports
 - Browse all reported items
-- Search and filter items by location
 - View individual item details
+- Store item information, including title, description, category, location, date, and image URL
 - Submit claims for found items
 - Accept or reject claims (item owner only)
 - Prevent users from claiming their own items
 - Prevent duplicate claims for the same item
-- Update item status when a claim is accepted
+- Update item status to Returned when a claim is accepted
+- Automatically reject other pending claims for the same item after acceptance
 - Ownership-based authorization
+- Restrict claim access to the requester and the owner of the related item
 - MongoDB relationships between users, items, and claims
 - Error handling with appropriate HTTP status codes
 
@@ -91,7 +98,7 @@ backend/
 
 ### Prerequisites
 
-Install:
+Make sure you have the following installed:
 
 - Node.js
 - MongoDB locally or a MongoDB Atlas account
@@ -165,8 +172,8 @@ Stores information about lost and found items.
 | `title` | String | Required, trimmed |
 | `description` | String | Required, trimmed |
 | `imageUrl` | String | Optional, defaults to an empty string |
-| `category` | String | Required |
-| `location` | String | Required |
+| `category` | String | Required, trimmed |
+| `location` | String | Required, stores the item's location as text |
 | `date` | Date | Required, lost or found date |
 | `type` | String | Required: `Lost` or `Found` |
 | `status` | String | `Open` or `Returned`, defaults to `Open` |
@@ -204,7 +211,7 @@ Stores claims submitted by users for found items.
 4. The item owner reviews the submitted claim.
 5. The owner can accept or reject the claim.
 6. When a claim is accepted, the item status changes to `Returned`.
-7. Other pending claims for the same item are rejected.
+7. Other pending claims for the same item are automatically rejected.
 
 Only the owner of the found item can accept or reject claims.
 
@@ -218,9 +225,7 @@ http://localhost:3000
 
 Production:
 
-```text
-[Your deployed API URL]
-```
+Not deployed yet.
 
 ## API Endpoints
 
@@ -239,20 +244,20 @@ Production:
 | `GET` | `/items` | Public | Get all reported items |
 | `GET` | `/items/:id` | Public | Get one item by ID |
 | `POST` | `/items` | Authenticated | Create a new item report |
-| `PUT` | `/items/:id` | Authenticated | Update an item report |
-| `DELETE` | `/items/:id` | Authenticated | Delete an item report |
+| `PUT` | `/items/:id` | Authenticated | Update an item report (owner only) |
+| `DELETE` | `/items/:id` | Authenticated | Delete an item report (owner only) |
 
 ### Claims
 
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
-| `GET` | `/claims` | Authenticated | Get claims |
-| `GET` | `/claims/:id` | Authenticated | Get one claim by ID |
-| `POST` | `/claims` | Authenticated | Submit a claim |
-| `PUT` | `/claims/:id` | Authenticated | Accept or reject a claim |
-| `DELETE` | `/claims/:id` | Authenticated | Delete a pending claim |
+| `GET` | `/claims` | Authenticated | Get claims submitted by the user and claims related to items they own |
+| `GET` | `/claims/:id` | Authorized User | Get one claim by ID |
+| `POST` | `/claims` | Authenticated | Submit a claim for a found item |
+| `PUT` | `/claims/:id` | Item Owner Only | Accept or reject a claim |
+| `DELETE` | `/claims/:id` | Authorized User | Delete a pending claim |
 
-**Note:** Claim access is subject to authorization rules. Users should only be able to view claims they submitted or claims related to items they own.
+**Note:** Claim access is restricted. Users can only view claims they submitted or claims related to items they own. Only the item owner can accept or reject a claim. Pending claims can be deleted by the requester or the item owner.
 
 ## Authentication
 
@@ -276,24 +281,17 @@ The authentication middleware verifies the token before allowing access to prote
 | `401` | Authentication required or invalid token |
 | `403` | Authenticated but not authorized |
 | `404` | Resource not found |
+| `409` | Conflict, such as a duplicate claim |
 | `500` | Unexpected server error |
-
-## Testing
-
-Run tests using:
-
-```bash
-npm test
-```
-
-Tests should use a dedicated test database or an in-memory database to avoid modifying development data.
 
 ## Future Enhancements
 
-- Notifications when a claim is submitted, accepted, or rejected
-- Image upload instead of image URLs
-- Communication between item owners and claim requesters
-- Item location displayed on an interactive map
+- **Advanced Search and Filters:** Allow users to search and filter items by keywords, category, type, date, and location.
+- **Interactive Map:** Allow users to select and view reported item locations on an interactive map.
+- **Potential Item Matching:** Suggest possible matches between lost and found items based on their descriptions, categories, and locations.
+- **Notifications:** Notify users when a claim is submitted, accepted, or rejected.
+- **Image Upload:** Allow users to upload item images directly instead of providing an image URL.
+- **In-App Messaging:** Allow item owners and claim requesters to communicate directly through the platform.
 
 ## Team Members
 
@@ -302,3 +300,10 @@ Tests should use a dedicated test database or an in-memory database to avoid mod
 | Kawthar Aman | [GitHub](https://github.com/KawthaarAman) | Backend and frontend development |
 
 ## Credits
+
+- [Node.js](https://nodejs.org/) – JavaScript runtime environment.
+- [Express.js](https://expressjs.com/) – Backend web framework.
+- [MongoDB](https://www.mongodb.com/) – NoSQL database.
+- [Mongoose](https://mongoosejs.com/) – MongoDB object modeling tool.
+- [JSON Web Tokens](https://jwt.io/) – Token-based authentication.
+- [bcrypt](https://www.npmjs.com/package/bcrypt) – Password hashing.
