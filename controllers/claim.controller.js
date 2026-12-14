@@ -1,10 +1,21 @@
 const Claim = require("../models/Claim")
 const Item = require("../models/Item")
 
-// Get all claims
+// Get claims related to the logged-in user
 async function getAllClaims(req, res) {
   try {
-    const claims = await Claim.find()
+    const userItems = await Item.find({
+      user: req.user._id
+    }).select("_id")
+
+    const itemIds = userItems.map((item) => item._id)
+
+    const claims = await Claim.find({
+      $or: [
+        { requester: req.user._id },
+        { item: { $in: itemIds } }
+      ]
+    })
       .populate("item")
       .populate("requester", "username")
       .sort({ createdAt: -1 })
@@ -31,8 +42,27 @@ async function getClaimById(req, res) {
       })
     }
 
+    const isRequester =
+      claim.requester._id.toString() === req.user._id.toString()
+
+    const isItemOwner =
+      claim.item &&
+      claim.item.user.toString() === req.user._id.toString()
+
+    if (!isRequester && !isItemOwner) {
+      return res.status(403).json({
+        message: "You are not allowed to view this claim."
+      })
+    }
+
     return res.status(200).json(claim)
   } catch (err) {
+    if (err.name === "CastError") {
+      return res.status(400).json({
+        message: "Invalid claim ID."
+      })
+    }
+
     console.error(err)
     return res.status(500).json({
       message: "Internal Server Error"
@@ -40,12 +70,12 @@ async function getClaimById(req, res) {
   }
 }
 
-// Create claim
+// Create a claim
 async function createClaim(req, res) {
   try {
     const { item, message } = req.body
 
-    if (!item || !message) {
+    if (!item || !message || !message.trim()) {
       return res.status(400).json({
         message: "Item and message are required."
       })
@@ -91,12 +121,16 @@ async function createClaim(req, res) {
     const claim = await Claim.create({
       item,
       requester: req.user._id,
-      message
+      message: message.trim()
     })
 
     return res.status(201).json(claim)
   } catch (err) {
-    console.error(err)
+    if (err.name === "CastError") {
+      return res.status(400).json({
+        message: "Invalid item ID."
+      })
+    }
 
     if (err.name === "ValidationError") {
       return res.status(400).json({
@@ -104,6 +138,7 @@ async function createClaim(req, res) {
       })
     }
 
+    console.error(err)
     return res.status(500).json({
       message: "Internal Server Error"
     })
@@ -127,6 +162,12 @@ async function updateClaimStatus(req, res) {
     if (!claim) {
       return res.status(404).json({
         message: "Claim not found."
+      })
+    }
+
+    if (!claim.item) {
+      return res.status(404).json({
+        message: "The claimed item no longer exists."
       })
     }
 
@@ -172,6 +213,12 @@ async function updateClaimStatus(req, res) {
       claim
     })
   } catch (err) {
+    if (err.name === "CastError") {
+      return res.status(400).json({
+        message: "Invalid claim ID."
+      })
+    }
+
     console.error(err)
     return res.status(500).json({
       message: "Internal Server Error"
@@ -179,7 +226,7 @@ async function updateClaimStatus(req, res) {
   }
 }
 
-// Delete claim
+// Delete a claim
 async function deleteClaim(req, res) {
   try {
     const claim = await Claim.findById(req.params.id)
@@ -193,9 +240,11 @@ async function deleteClaim(req, res) {
     const isRequester =
       claim.requester.toString() === req.user._id.toString()
 
+    const item = await Item.findById(claim.item)
+
     const isItemOwner =
-      (await Item.findById(claim.item))?.user.toString() ===
-      req.user._id.toString()
+      item &&
+      item.user.toString() === req.user._id.toString()
 
     if (!isRequester && !isItemOwner) {
       return res.status(403).json({
@@ -215,6 +264,12 @@ async function deleteClaim(req, res) {
       message: "Claim deleted successfully."
     })
   } catch (err) {
+    if (err.name === "CastError") {
+      return res.status(400).json({
+        message: "Invalid claim ID."
+      })
+    }
+
     console.error(err)
     return res.status(500).json({
       message: "Internal Server Error"

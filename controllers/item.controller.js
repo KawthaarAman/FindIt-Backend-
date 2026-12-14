@@ -30,6 +30,12 @@ async function getItemById(req, res) {
 
     return res.status(200).json(item)
   } catch (err) {
+    if (err.name === "CastError") {
+      return res.status(400).json({
+        message: "Invalid item ID."
+      })
+    }
+
     console.error(err)
     return res.status(500).json({
       message: "Internal Server Error"
@@ -40,9 +46,26 @@ async function getItemById(req, res) {
 // Create item
 async function createItem(req, res) {
   try {
+    const {
+      title,
+      description,
+      imageUrl,
+      category,
+      location,
+      date,
+      type
+    } = req.body
+
     const item = await Item.create({
-      ...req.body,
-      user: req.user._id
+      title,
+      description,
+      imageUrl,
+      category,
+      location,
+      date,
+      type,
+      user: req.user._id,
+      status: "Open"
     })
 
     return res.status(201).json(item)
@@ -72,20 +95,50 @@ async function updateItem(req, res) {
       })
     }
 
-    if (item.user.toString() !== req.user._id.toString) {
+    if (item.user.toString() !== req.user._id.toString()) {
       return res.status(403).json({
         message: "You are not allowed to update this item."
       })
     }
 
+    const allowedFields = [
+      "title",
+      "description",
+      "imageUrl",
+      "category",
+      "location",
+      "date",
+      "type"
+    ]
+
+    const updates = {}
+
+    allowedFields.forEach((field) => {
+      if (req.body[field] !== undefined) {
+        updates[field] = req.body[field]
+      }
+    })
+
     const updatedItem = await Item.findByIdAndUpdate(
       req.params.id,
-      req.body,
+      updates,
       { new: true, runValidators: true }
     )
 
     return res.status(200).json(updatedItem)
   } catch (err) {
+    if (err.name === "CastError") {
+      return res.status(400).json({
+        message: "Invalid item ID."
+      })
+    }
+
+    if (err.name === "ValidationError") {
+      return res.status(400).json({
+        message: err.message
+      })
+    }
+
     console.error(err)
     return res.status(500).json({
       message: "Internal Server Error"
@@ -116,6 +169,12 @@ async function deleteItem(req, res) {
       message: "Item deleted successfully."
     })
   } catch (err) {
+    if (err.name === "CastError") {
+      return res.status(400).json({
+        message: "Invalid item ID."
+      })
+    }
+
     console.error(err)
     return res.status(500).json({
       message: "Internal Server Error"
