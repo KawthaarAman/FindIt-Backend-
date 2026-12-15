@@ -1,4 +1,15 @@
 const Item = require("../models/Item")
+const fs = require("fs")
+const path = require("path")
+
+// Delete uploaded image if something goes wrong
+function deleteUploadedFile(file) {
+  if (!file) return
+
+  const filePath = path.join(__dirname, "../uploads", file.filename)
+
+  fs.unlink(filePath, () => {})
+}
 
 // Get all items
 async function getAllItems(req, res) {
@@ -51,6 +62,8 @@ async function createItem(req, res) {
       description,
       category,
       location,
+      latitude,
+      longitude,
       date,
       type
     } = req.body
@@ -61,6 +74,8 @@ async function createItem(req, res) {
       imageUrl: req.file ? `/uploads/${req.file.filename}` : "",
       category,
       location,
+      latitude,
+      longitude,
       date,
       type,
       user: req.user._id,
@@ -70,12 +85,7 @@ async function createItem(req, res) {
     return res.status(201).json(item)
   } catch (err) {
     console.error(err)
-
-    if (req.file) {
-      const fs = require("fs")
-      const path = require("path")
-      fs.unlink(path.join(__dirname, "../uploads", req.file.filename), () => {})
-    }
+    deleteUploadedFile(req.file)
 
     if (err.name === "ValidationError") {
       return res.status(400).json({
@@ -95,11 +105,7 @@ async function updateItem(req, res) {
     const item = await Item.findById(req.params.id)
 
     if (!item) {
-      if (req.file) {
-        const fs = require("fs")
-        const path = require("path")
-        fs.unlink(path.join(__dirname, "../uploads", req.file.filename), () => {})
-      }
+      deleteUploadedFile(req.file)
 
       return res.status(404).json({
         message: "Item not found."
@@ -107,11 +113,7 @@ async function updateItem(req, res) {
     }
 
     if (item.user.toString() !== req.user._id.toString()) {
-      if (req.file) {
-        const fs = require("fs")
-        const path = require("path")
-        fs.unlink(path.join(__dirname, "../uploads", req.file.filename), () => {})
-      }
+      deleteUploadedFile(req.file)
 
       return res.status(403).json({
         message: "You are not allowed to update this item."
@@ -123,6 +125,8 @@ async function updateItem(req, res) {
       "description",
       "category",
       "location",
+      "latitude",
+      "longitude",
       "date",
       "type"
     ]
@@ -147,11 +151,7 @@ async function updateItem(req, res) {
 
     return res.status(200).json(updatedItem)
   } catch (err) {
-    if (req.file) {
-      const fs = require("fs")
-      const path = require("path")
-      fs.unlink(path.join(__dirname, "../uploads", req.file.filename), () => {})
-    }
+    deleteUploadedFile(req.file)
 
     if (err.name === "CastError") {
       return res.status(400).json({
