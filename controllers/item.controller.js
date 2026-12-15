@@ -49,7 +49,6 @@ async function createItem(req, res) {
     const {
       title,
       description,
-      imageUrl,
       category,
       location,
       date,
@@ -59,7 +58,7 @@ async function createItem(req, res) {
     const item = await Item.create({
       title,
       description,
-      imageUrl,
+      imageUrl: req.file ? `/uploads/${req.file.filename}` : "",
       category,
       location,
       date,
@@ -71,6 +70,12 @@ async function createItem(req, res) {
     return res.status(201).json(item)
   } catch (err) {
     console.error(err)
+
+    if (req.file) {
+      const fs = require("fs")
+      const path = require("path")
+      fs.unlink(path.join(__dirname, "../uploads", req.file.filename), () => {})
+    }
 
     if (err.name === "ValidationError") {
       return res.status(400).json({
@@ -90,12 +95,24 @@ async function updateItem(req, res) {
     const item = await Item.findById(req.params.id)
 
     if (!item) {
+      if (req.file) {
+        const fs = require("fs")
+        const path = require("path")
+        fs.unlink(path.join(__dirname, "../uploads", req.file.filename), () => {})
+      }
+
       return res.status(404).json({
         message: "Item not found."
       })
     }
 
     if (item.user.toString() !== req.user._id.toString()) {
+      if (req.file) {
+        const fs = require("fs")
+        const path = require("path")
+        fs.unlink(path.join(__dirname, "../uploads", req.file.filename), () => {})
+      }
+
       return res.status(403).json({
         message: "You are not allowed to update this item."
       })
@@ -104,7 +121,6 @@ async function updateItem(req, res) {
     const allowedFields = [
       "title",
       "description",
-      "imageUrl",
       "category",
       "location",
       "date",
@@ -119,6 +135,10 @@ async function updateItem(req, res) {
       }
     })
 
+    if (req.file) {
+      updates.imageUrl = `/uploads/${req.file.filename}`
+    }
+
     const updatedItem = await Item.findByIdAndUpdate(
       req.params.id,
       updates,
@@ -127,6 +147,12 @@ async function updateItem(req, res) {
 
     return res.status(200).json(updatedItem)
   } catch (err) {
+    if (req.file) {
+      const fs = require("fs")
+      const path = require("path")
+      fs.unlink(path.join(__dirname, "../uploads", req.file.filename), () => {})
+    }
+
     if (err.name === "CastError") {
       return res.status(400).json({
         message: "Invalid item ID."
