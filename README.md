@@ -4,9 +4,11 @@
 
 This repository contains the Node.js, Express, and MongoDB backend for **FindIt**, a Lost and Found platform that helps people reconnect with their lost belongings and return found items to their rightful owners.
 
-Users can create accounts, report lost or found items, browse reported items, and submit claims for found items they believe belong to them.
+Users can create accounts, report lost or found items, browse reported items, upload item images, and submit claims for found items they believe belong to them.
 
 The person who reported a found item can review incoming claims and accept or reject them. Once a claim is accepted, the item is automatically marked as returned, and any other pending claims for the same item are rejected.
+
+The platform also allows users to select item locations using an interactive map and stores the corresponding latitude and longitude coordinates.
 
 The main goal of FindIt is to make it easier for people to report, find, and return lost belongings.
 
@@ -30,6 +32,7 @@ The application has not been deployed yet.
 - dotenv
 - Morgan
 - CORS
+- Multer
 
 ## Features
 
@@ -40,7 +43,13 @@ The application has not been deployed yet.
 - Create, read, update, and delete item reports
 - Browse all reported items
 - View individual item details
-- Store item information, including title, description, category, location, date, and image URL
+- Upload item images using Multer
+- Store uploaded images locally on the backend
+- Serve uploaded images through Express static files
+- Interactive maps using Leaflet
+- Select item locations directly on the map
+- Store item latitude and longitude coordinates
+- View reported item locations on a map
 - Submit claims for found items
 - Accept or reject claims (item owner only)
 - Prevent users from claiming their own items
@@ -65,7 +74,8 @@ backend/
 ├── middleware/
 │   ├── rateLimiters.js
 │   ├── validateObjectId.js
-│   └── verifyToken.js
+│   ├── verifyToken.js
+│   └── upload.js
 ├── models/
 │   ├── User.js
 │   ├── Item.js
@@ -74,6 +84,7 @@ backend/
 │   ├── auth.routes.js
 │   ├── item.routes.js
 │   └── claim.routes.js
+├── uploads/
 ├── .env
 ├── .gitignore
 ├── ERD.png
@@ -89,9 +100,10 @@ backend/
 |---|---|
 | `config` | Database connection and configuration |
 | `controllers` | Handle HTTP requests and responses |
-| `middleware` | Authentication and request protection |
+| `middleware` | Authentication, request protection, and image uploads |
 | `models` | Define Mongoose schemas and models |
 | `routes` | Define API endpoints |
+| `uploads` | Store uploaded item images |
 | `server.js` | Configure and start the Express server |
 
 ## Getting Started
@@ -171,9 +183,11 @@ Stores information about lost and found items.
 | `user` | ObjectId | Required, references `User` |
 | `title` | String | Required, trimmed |
 | `description` | String | Required, trimmed |
-| `imageUrl` | String | Optional, defaults to an empty string |
+| `imageUrl` | String | Optional, stores the uploaded image URL |
 | `category` | String | Required, trimmed |
 | `location` | String | Required, stores the item's location as text |
+| `latitude` | Number | Required, stores the item's map latitude |
+| `longitude` | Number | Required, stores the item's map longitude |
 | `date` | Date | Required, lost or found date |
 | `type` | String | Required: `Lost` or `Found` |
 | `status` | String | `Open` or `Returned`, defaults to `Open` |
@@ -215,6 +229,28 @@ Stores claims submitted by users for found items.
 
 Only the owner of the found item can accept or reject claims.
 
+## Image Upload
+
+FindIt uses **Multer** to handle image uploads.
+
+- Users can upload item images through the item reporting form.
+- Uploaded images are stored locally in the backend `uploads` directory.
+- The backend generates unique filenames for uploaded images.
+- The database stores the image URL used to retrieve each uploaded image.
+- Uploaded images are served through the `/uploads` static route.
+- Image uploads support image files with a maximum file size of 5 MB.
+
+**Note:** Uploaded images are stored locally during development. Production deployment may require persistent file storage depending on the hosting provider.
+
+## Interactive Map and Location
+
+FindIt uses Leaflet and React Leaflet on the frontend to provide interactive maps.
+
+- Users can select an item's location directly on the map.
+- The selected location is stored as latitude and longitude coordinates.
+- The location field stores a readable place name.
+- Reported item locations can be displayed on the map.
+
 ## API Base URL
 
 Local development:
@@ -243,7 +279,7 @@ Not deployed yet.
 |---|---|---|---|
 | `GET` | `/items` | Public | Get all reported items |
 | `GET` | `/items/:id` | Public | Get one item by ID |
-| `POST` | `/items` | Authenticated | Create a new item report |
+| `POST` | `/items` | Authenticated | Create a new item report with an optional image |
 | `PUT` | `/items/:id` | Authenticated | Update an item report (owner only) |
 | `DELETE` | `/items/:id` | Authenticated | Delete an item report (owner only) |
 
@@ -287,10 +323,8 @@ The authentication middleware verifies the token before allowing access to prote
 ## Future Enhancements
 
 - **Advanced Search and Filters:** Allow users to search and filter items by keywords, category, type, date, and location.
-- **Interactive Map:** Allow users to select and view reported item locations on an interactive map.
 - **Potential Item Matching:** Suggest possible matches between lost and found items based on their descriptions, categories, and locations.
 - **Notifications:** Notify users when a claim is submitted, accepted, or rejected.
-- **Image Upload:** Allow users to upload item images directly instead of providing an image URL.
 - **In-App Messaging:** Allow item owners and claim requesters to communicate directly through the platform.
 
 ## Team Members
@@ -307,3 +341,7 @@ The authentication middleware verifies the token before allowing access to prote
 - [Mongoose](https://mongoosejs.com/) – MongoDB object modeling tool.
 - [JSON Web Tokens](https://jwt.io/) – Token-based authentication.
 - [bcrypt](https://www.npmjs.com/package/bcrypt) – Password hashing.
+- [Multer](https://www.npmjs.com/package/multer) – Middleware for handling file uploads.
+- [Leaflet](https://leafletjs.com/) – Interactive maps.
+- [React Leaflet](https://react-leaflet.js.org/) – React components for Leaflet maps.
+- [OpenStreetMap](https://www.openstreetmap.org/) – Map tile data.
